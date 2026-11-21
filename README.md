@@ -1,5 +1,11 @@
 # HiperFoco
 
+**Transforme seus interesses em universos de conhecimento.**
+
+`Kotlin · Jetpack Compose · Room`
+
+[Reportar problema](https://github.com/alunoadsnoite/HiperFoco/issues) · [Licença](LICENSE)
+
 O HiperFoco é um app Android para organizar interesses especiais. Cada assunto ganha um **universo**, e cada universo reúne os **subtemas** que você quer explorar. Os dados ficam no aparelho e o app funciona offline.
 
 Pensado para pessoas autistas, o app ajuda a catalogar seu hiperfoco com recursos de acessibilidade e autorregulação.
@@ -50,3 +56,7 @@ Distribuído sob a GPL-3.0-or-later. Consulte o arquivo [LICENSE](LICENSE).
 ### Idioma
 
 Abra **Configurações** pelo ícone de engrenagem e escolha **Português (Brasil)**, **English (US)** ou **Español**. A escolha fica salva no aparelho. Os nomes e as notas já gravados no banco permanecem como foram salvos. Os exemplos são criados no idioma ativo na primeira abertura do banco.
+
+## Como contribuir
+
+Sugestões, traduções e relatos de problemas são bem-vindos. Abra uma issue com o contexto e o comportamento esperado. Para alterações de código, explique a mudança e os testes realizados no pull request. Use dados fictícios nos exemplos e nas capturas.
