@@ -1,0 +1,4 @@
+- Melhorias de acessibilidade.
+- Exportação e restauração de backups JSON.
+- Backup traduzido para português, inglês e espanhol.
+- Melhorias de estabilidade.

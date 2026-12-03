@@ -81,4 +81,16 @@
     <string name="language_pt" translatable="false">Português (Brasil)</string>
     <string name="language_en" translatable="false">English (US)</string>
     <string name="language_es" translatable="false">Español</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_restore">Restaurar backup</string>
+    <string name="backup_restore_title">Restaurar backup?</string>
+    <string name="backup_restore_warning">O backup contém %1$d universo(s) e %2$d subtema(s). A restauração vai substituir todos os universos e subtemas atuais.</string>
+    <string name="backup_replace">Substituir e restaurar</string>
+    <string name="backup_processing">Processando backup</string>
+    <string name="backup_save_file">Salvar arquivo</string>
+    <string name="backup_saved">Backup salvo.</string>
+    <string name="backup_restored">Backup restaurado.</string>
+    <string name="backup_save_error">Não foi possível salvar o backup.</string>
+    <string name="backup_read_error">Não foi possível ler um backup válido do HiperFoco.</string>
+    <string name="backup_restore_error">Não foi possível restaurar o backup. Os dados atuais foram preservados.</string>
 </resources>

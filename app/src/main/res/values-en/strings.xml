@@ -78,4 +78,16 @@
     <string name="seed_fossils">Fossils and excavations</string>
     <string name="seed_extinction">End-Cretaceous extinction</string>
     <string name="seed_evolution">Evolution and links to birds</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_restore">Restore backup</string>
+    <string name="backup_restore_title">Restore backup?</string>
+    <string name="backup_restore_warning">The backup contains %1$d universe(s) and %2$d subtopic(s). Restoring will replace all current universes and subtopics.</string>
+    <string name="backup_replace">Replace and restore</string>
+    <string name="backup_processing">Processing backup</string>
+    <string name="backup_save_file">Save file</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_restored">Backup restored.</string>
+    <string name="backup_save_error">Could not save the backup.</string>
+    <string name="backup_read_error">Could not read a valid HiperFoco backup.</string>
+    <string name="backup_restore_error">Could not restore the backup. Existing data was preserved.</string>
 </resources>
