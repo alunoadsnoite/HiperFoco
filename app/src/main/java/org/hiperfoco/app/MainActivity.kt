@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +41,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -110,6 +114,14 @@ class MainActivity : ComponentActivity() {
         val breakReminder by model.breakReminder.collectAsStateWithLifecycle()
         val exportJson by model.exportJson.collectAsStateWithLifecycle()
         val exportError by model.exportError.collectAsStateWithLifecycle()
+        val backupTransfer by model.backupTransfer.collectAsStateWithLifecycle()
+        val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let(model::prepareRestore)
+        }
+        val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) model.exportJson.value?.let { model.saveBackup(uri, it) }
+        }
+        var showBackupMenu by remember { mutableStateOf(false) }
         var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
         var search by rememberSaveable { mutableStateOf("") }
         val focusManager = LocalFocusManager.current
@@ -137,13 +149,6 @@ class MainActivity : ComponentActivity() {
             model.stopTimer()
         }
 
-        var showExportDialog by remember { mutableStateOf(false) }
-        LaunchedEffect(exportJson) {
-            if (exportJson != null) {
-                showExportDialog = true
-            }
-        }
-
         Scaffold(
             topBar = {
                 Surface(color = MaterialTheme.colorScheme.primary, contentColor = Color.White) {
@@ -168,10 +173,31 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 Text(if (darkMode) "☀️" else "🌙")
                             }
-                            TextButton(
-                                onClick = { model.requestExport() },
-                            ) {
-                                Text("💾")
+                            Box {
+                                TextButton(
+                                    onClick = { showBackupMenu = true },
+                                    enabled = !backupTransfer.busy,
+                                    modifier = Modifier.semantics { contentDescription = "Backup" },
+                                ) { Text("💾") }
+                                DropdownMenu(
+                                    expanded = showBackupMenu,
+                                    onDismissRequest = { showBackupMenu = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Exportar backup") },
+                                        onClick = {
+                                            showBackupMenu = false
+                                            model.requestExport()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Restaurar backup") },
+                                        onClick = {
+                                            showBackupMenu = false
+                                            openBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -371,12 +397,50 @@ class MainActivity : ComponentActivity() {
         }
 
         val json = exportJson
-        if (showExportDialog && json != null) {
+        if (json != null && !backupTransfer.busy && backupTransfer.message == null) {
             ExportDialog(
                 json = json,
-                onDismiss = {
-                    showExportDialog = false
-                    model.clearExport()
+                onSave = { createBackup.launch("hiperfoco-backup.json") },
+                onDismiss = model::clearExport,
+            )
+        }
+
+        backupTransfer.pending?.let { catalog ->
+            AlertDialog(
+                onDismissRequest = model::clearBackupTransfer,
+                title = { Text("Restaurar backup?") },
+                text = {
+                    Text(
+                        "O backup contém ${catalog.size} universo(s) e " +
+                            "${catalog.sumOf { it.topics.size }} subtema(s). " +
+                            "A restauração vai substituir todos os universos e subtemas atuais.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = model::restoreBackup) { Text("Substituir e restaurar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = model::clearBackupTransfer) { Text("Cancelar") }
+                },
+            )
+        }
+
+        if (backupTransfer.busy) {
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text("Processando backup") },
+                text = { CircularProgressIndicator() },
+                confirmButton = {},
+            )
+        }
+
+        backupTransfer.message?.let { message ->
+            AlertDialog(
+                onDismissRequest = model::clearBackupTransfer,
+                title = { Text("Backup") },
+                text = { Text(message) },
+                confirmButton = {
+                    TextButton(onClick = model::clearBackupTransfer) { Text("Fechar") }
                 },
             )
         }
@@ -566,6 +630,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun ExportDialog(
         json: String,
+        onSave: () -> Unit,
         onDismiss: () -> Unit,
     ) {
         val context = LocalContext.current
@@ -600,6 +665,7 @@ class MainActivity : ComponentActivity() {
                 ) { Text("Compartilhar") }
             },
             dismissButton = {
+                TextButton(onClick = onSave) { Text("Salvar arquivo") }
                 TextButton(onClick = onDismiss) { Text("Fechar") }
             },
         )

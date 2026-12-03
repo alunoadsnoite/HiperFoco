@@ -81,6 +81,21 @@ internal interface UniverseDao {
     @Query("DELETE FROM topics WHERE id = :id")
     suspend fun deleteTopic(id: Long)
 
+    @Query("DELETE FROM universes")
+    suspend fun clearUniverses()
+
+    @Transaction
+    suspend fun restoreCatalog(entries: List<UniverseWithTopics>) {
+        clearUniverses()
+        for ((universe, topics) in entries) {
+            val id = insertUniverse(universe)
+            check(id > 0)
+            for (topic in topics) {
+                check(insertTopic(topic.copy(universeId = id)) > 0)
+            }
+        }
+    }
+
     @Query("UPDATE topics SET done = :done WHERE id = :id")
     suspend fun toggleTopicDone(id: Long, done: Boolean)
 }

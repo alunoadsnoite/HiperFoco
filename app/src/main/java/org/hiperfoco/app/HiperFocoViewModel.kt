@@ -2,6 +2,7 @@ package org.hiperfoco.app
 
 import android.app.Application
 import android.database.sqlite.SQLiteException
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,9 +14,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import java.io.OutputStreamWriter
-import java.text.SimpleDateFormat
-import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 internal class HiperFocoViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = HiperFocoDatabase.get(application).universeDao()
@@ -193,8 +195,7 @@ internal class HiperFocoViewModel(application: Application) : AndroidViewModel(a
     }
 
     fun startSession() {
-        _timerSeconds.value = 0
-        _breakReminder.value = false
+        resetTimer()
         startTimer()
     }
 
@@ -220,39 +221,68 @@ internal class HiperFocoViewModel(application: Application) : AndroidViewModel(a
         return if (h > 0) "%02d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
     }
 
-    suspend fun exportToJson(): String {
-        val universes: List<UniverseWithTopics> = dao.observeUniverses().first()
-        val builder = StringBuilder()
-        val date = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(java.util.Date())
-        builder.append("{\n")
-        builder.append("  \"exportedAt\": \"$date\",\n")
-        builder.append("  \"universes\": [\n")
-        for ((uIndex, entry) in universes.withIndex()) {
-            builder.append("    {\n")
-            builder.append("      \"name\": ${quote(entry.universe.name)},\n")
-            builder.append("      \"icon\": ${quote(entry.universe.icon)},\n")
-            builder.append("      \"color\": ${entry.universe.color},\n")
-            builder.append("      \"topics\": [\n")
-            for ((tIndex, topic) in entry.topics.withIndex()) {
-                builder.append("        {\n")
-                builder.append("          \"name\": ${quote(topic.name)},\n")
-                builder.append("          \"note\": ${quote(topic.note)},\n")
-                builder.append("          \"done\": ${topic.done}\n")
-                builder.append("        }${if (tIndex < entry.topics.size - 1) "," else ""}\n")
-            }
-            builder.append("      ]\n")
-            builder.append("    }${if (uIndex < universes.size - 1) "," else ""}\n")
+    data class BackupTransfer(
+        val busy: Boolean = false,
+        val pending: List<UniverseWithTopics>? = null,
+        val message: String? = null,
+    )
+
+    private val _backupTransfer = MutableStateFlow(BackupTransfer())
+    val backupTransfer = _backupTransfer.asStateFlow()
+
+    suspend fun exportToJson(): String = withContext(Dispatchers.Default) {
+        CatalogBackup.encode(dao.observeUniverses().first())
+    }
+
+    fun saveBackup(uri: Uri, json: String) {
+        transferBackup("Não foi possível salvar o backup.") {
+            getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
+                ?.bufferedWriter(Charsets.UTF_8)?.use { it.write(json) }
+                ?: throw IOException("Unable to open backup destination")
+            BackupTransfer(message = "Backup salvo.")
         }
-        builder.append("  ]\n")
-        builder.append("}\n")
-        return builder.toString()
+    }
+
+    fun prepareRestore(uri: Uri) {
+        transferBackup("Não foi possível ler um backup válido do HiperFoco.") {
+            val json = getApplication<Application>().contentResolver.openInputStream(uri)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: throw IOException("Unable to open backup")
+            BackupTransfer(pending = CatalogBackup.decode(json))
+        }
+    }
+
+    fun restoreBackup() {
+        val entries = _backupTransfer.value.pending ?: return
+        transferBackup("Não foi possível restaurar o backup. Os dados atuais foram preservados.") {
+            dao.restoreCatalog(entries)
+            BackupTransfer(message = "Backup restaurado.")
+        }
+    }
+
+    fun clearBackupTransfer() {
+        if (!_backupTransfer.value.busy) _backupTransfer.value = BackupTransfer()
+    }
+
+    private fun transferBackup(errorMessage: String, action: suspend () -> BackupTransfer) {
+        if (_backupTransfer.value.busy) return
+        _backupTransfer.value = BackupTransfer(busy = true)
+        viewModelScope.launch {
+            _backupTransfer.value = try {
+                withContext(Dispatchers.IO) { action() }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                BackupTransfer(message = errorMessage)
+            }
+        }
     }
 
     fun requestExport() {
         viewModelScope.launch {
             _exportJson.value = try {
                 exportToJson()
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
                 _exportError.value = "Não foi possível gerar o backup. Tente novamente."
                 null
             }
@@ -262,29 +292,6 @@ internal class HiperFocoViewModel(application: Application) : AndroidViewModel(a
     fun clearExport() {
         _exportJson.value = null
         _exportError.value = null
-    }
-
-    private fun quote(value: String?): String {
-        if (value == null) return "null"
-        val escaped = buildString {
-            for (character in value) {
-                when (character) {
-                    '\\' -> append("\\\\")
-                    '"' -> append("\\\"")
-                    '\n' -> append("\\n")
-                    '\r' -> append("\\r")
-                    '\t' -> append("\\t")
-                    '\b' -> append("\\b")
-                    '\u000C' -> append("\\f")
-                    else -> if (character < ' ') {
-                        append("\\u%04x".format(character.code))
-                    } else {
-                        append(character)
-                    }
-                }
-            }
-        }
-        return "\"$escaped\""
     }
 
     private companion object {
