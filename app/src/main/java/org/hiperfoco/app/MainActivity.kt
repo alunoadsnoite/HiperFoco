@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
         var showSettings by rememberSaveable { mutableStateOf(false) }
         val settingsLabel = stringResource(R.string.settings)
         val themeLabel = stringResource(if (darkMode) R.string.light_mode else R.string.dark_mode)
-        val exportLabel = stringResource(R.string.export)
+        val backupLabel = stringResource(R.string.backup_title)
         val sessionLabel = stringResource(R.string.session_accessibility)
         val universes by model.universes.collectAsStateWithLifecycle()
         val readError by model.readError.collectAsStateWithLifecycle()
@@ -193,21 +193,21 @@ class MainActivity : ComponentActivity() {
                                 TextButton(
                                     onClick = { showBackupMenu = true },
                                     enabled = !backupTransfer.busy,
-                                    modifier = Modifier.semantics { contentDescription = "Backup" },
+                                    modifier = Modifier.semantics { contentDescription = backupLabel },
                                 ) { Text("💾") }
                                 DropdownMenu(
                                     expanded = showBackupMenu,
                                     onDismissRequest = { showBackupMenu = false },
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text("Exportar backup") },
+                                        text = { Text(stringResource(R.string.export)) },
                                         onClick = {
                                             showBackupMenu = false
                                             model.requestExport()
                                         },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Restaurar backup") },
+                                        text = { Text(stringResource(R.string.backup_restore)) },
                                         onClick = {
                                             showBackupMenu = false
                                             openBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
@@ -464,19 +464,17 @@ class MainActivity : ComponentActivity() {
         backupTransfer.pending?.let { catalog ->
             AlertDialog(
                 onDismissRequest = model::clearBackupTransfer,
-                title = { Text("Restaurar backup?") },
+                title = { Text(stringResource(R.string.backup_restore_title)) },
                 text = {
                     Text(
-                        "O backup contém ${catalog.size} universo(s) e " +
-                            "${catalog.sumOf { it.topics.size }} subtema(s). " +
-                            "A restauração vai substituir todos os universos e subtemas atuais.",
+                        stringResource(R.string.backup_restore_warning, catalog.size, catalog.sumOf { it.topics.size }),
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = model::restoreBackup) { Text("Substituir e restaurar") }
+                    TextButton(onClick = model::restoreBackup) { Text(stringResource(R.string.backup_replace)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = model::clearBackupTransfer) { Text("Cancelar") }
+                    TextButton(onClick = model::clearBackupTransfer) { Text(stringResource(R.string.cancel)) }
                 },
             )
         }
@@ -484,7 +482,7 @@ class MainActivity : ComponentActivity() {
         if (backupTransfer.busy) {
             AlertDialog(
                 onDismissRequest = {},
-                title = { Text("Processando backup") },
+                title = { Text(stringResource(R.string.backup_processing)) },
                 text = { CircularProgressIndicator() },
                 confirmButton = {},
             )
@@ -493,10 +491,10 @@ class MainActivity : ComponentActivity() {
         backupTransfer.message?.let { message ->
             AlertDialog(
                 onDismissRequest = model::clearBackupTransfer,
-                title = { Text("Backup") },
-                text = { Text(message) },
+                title = { Text(stringResource(R.string.backup_title)) },
+                text = { Text(stringResource(message)) },
                 confirmButton = {
-                    TextButton(onClick = model::clearBackupTransfer) { Text("Fechar") }
+                    TextButton(onClick = model::clearBackupTransfer) { Text(stringResource(R.string.close)) }
                 },
             )
         }
@@ -732,8 +730,8 @@ class MainActivity : ComponentActivity() {
                 ) { Text(stringResource(R.string.share)) }
             },
             dismissButton = {
-                TextButton(onClick = onSave) { Text("Salvar arquivo") }
-                TextButton(onClick = onDismiss) { Text("Fechar") }
+                TextButton(onClick = onSave) { Text(stringResource(R.string.backup_save_file)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
             },
         )
     }

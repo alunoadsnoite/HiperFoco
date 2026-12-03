@@ -230,7 +230,7 @@ internal class HiperFocoViewModel(application: Application) : AndroidViewModel(a
     data class BackupTransfer(
         val busy: Boolean = false,
         val pending: List<UniverseWithTopics>? = null,
-        val message: String? = null,
+        val message: Int? = null,
     )
 
     private val _backupTransfer = MutableStateFlow(BackupTransfer())
@@ -241,16 +241,16 @@ internal class HiperFocoViewModel(application: Application) : AndroidViewModel(a
     }
 
     fun saveBackup(uri: Uri, json: String) {
-        transferBackup("Não foi possível salvar o backup.") {
+        transferBackup(R.string.backup_save_error) {
             getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
                 ?.bufferedWriter(Charsets.UTF_8)?.use { it.write(json) }
                 ?: throw IOException("Unable to open backup destination")
-            BackupTransfer(message = "Backup salvo.")
+            BackupTransfer(message = R.string.backup_saved)
         }
     }
 
     fun prepareRestore(uri: Uri) {
-        transferBackup("Não foi possível ler um backup válido do HiperFoco.") {
+        transferBackup(R.string.backup_read_error) {
             val json = getApplication<Application>().contentResolver.openInputStream(uri)
                 ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 ?: throw IOException("Unable to open backup")
@@ -260,9 +260,9 @@ internal class HiperFocoViewModel(application: Application) : AndroidViewModel(a
 
     fun restoreBackup() {
         val entries = _backupTransfer.value.pending ?: return
-        transferBackup("Não foi possível restaurar o backup. Os dados atuais foram preservados.") {
+        transferBackup(R.string.backup_restore_error) {
             dao.restoreCatalog(entries)
-            BackupTransfer(message = "Backup restaurado.")
+            BackupTransfer(message = R.string.backup_restored)
         }
     }
 
@@ -270,7 +270,7 @@ internal class HiperFocoViewModel(application: Application) : AndroidViewModel(a
         if (!_backupTransfer.value.busy) _backupTransfer.value = BackupTransfer()
     }
 
-    private fun transferBackup(errorMessage: String, action: suspend () -> BackupTransfer) {
+    private fun transferBackup(errorMessage: Int, action: suspend () -> BackupTransfer) {
         if (_backupTransfer.value.busy) return
         _backupTransfer.value = BackupTransfer(busy = true)
         viewModelScope.launch {
