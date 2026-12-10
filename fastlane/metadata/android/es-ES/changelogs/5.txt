@@ -1,0 +1,1 @@
+Incluye selección de idioma, personalización visual, notas en los subtemas, progreso, cronómetro de sesión, recordatorios de autocuidado y exportación JSON.

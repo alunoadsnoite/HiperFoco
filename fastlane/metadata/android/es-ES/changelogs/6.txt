@@ -1,0 +1,4 @@
+- Mejoras de accesibilidad.
+- Exportación y restauración de copia de seguridad en JSON.
+- Traducciones de la copia de seguridad en portugués, inglés y español.
+- Mejoras de estabilidad.
