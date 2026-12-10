@@ -1,0 +1,12 @@
+HiperFoco es un organizador sin conexión de intereses especiales. Crea un universo para cada tema y divídelo en subtemas para explorar a tu ritmo.
+
+Funciones:
+• Crea, renombra y elimina universos y subtemas.
+• Encuentra temas con la búsqueda.
+• Elige un emoji y un color para cada universo.
+• Guarda notas y marca los subtemas explorados como completados.
+• Sigue las sesiones con un cronómetro y recibe recordatorios suaves de autocuidado cada 15 minutos.
+• Usa el tema oscuro y elige español, portugués de Brasil o inglés.
+• Exporta el catálogo en JSON para guardar una copia local.
+
+El catálogo se guarda en el dispositivo y la app funciona sin conexión. Es una herramienta de organización personal, sin fines de diagnóstico o tratamiento.
