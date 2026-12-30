@@ -10,6 +10,8 @@ O HiperFoco é um app Android para organizar interesses especiais. Cada assunto 
 
 Pensado para pessoas autistas, o app ajuda a catalogar seu hiperfoco com recursos de acessibilidade e autorregulação.
 
+> **Estado:** em revisão para inclusão no F-Droid ([MR !58949](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/58949)) — ainda não está no catálogo. Até lá, a instalação é compilando o código (veja [Compile e teste](#compile-e-teste)). O app não declara permissões do Android e não acessa a internet.
+
 ## Comece por um universo
 
 1. Na tela **Meus universos**, toque em **Criar universo** e dê um nome ao seu interesse.
