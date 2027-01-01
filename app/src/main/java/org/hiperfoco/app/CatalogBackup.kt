@@ -9,13 +9,15 @@ internal object CatalogBackup {
     fun encode(entries: List<UniverseWithTopics>): String = JSONObject()
         .put("exportedAt", LocalDateTime.now().withNano(0).toString())
         .put("universes", JSONArray().apply {
-            for ((universe, topics) in entries) {
+            // A tela ordena universos e subtemas por id. Sem ordenar aqui, o
+            // backup sai na ordem que o banco devolve e restaurar troca a ordem.
+            for ((universe, topics) in entries.sortedBy { it.universe.id }) {
                 put(JSONObject()
                     .put("name", universe.name)
                     .put("icon", universe.icon ?: JSONObject.NULL)
                     .put("color", universe.color)
                     .put("topics", JSONArray().apply {
-                        for (topic in topics) {
+                        for (topic in topics.sortedBy { it.id }) {
                             put(JSONObject()
                                 .put("name", topic.name)
                                 .put("note", topic.note ?: JSONObject.NULL)
