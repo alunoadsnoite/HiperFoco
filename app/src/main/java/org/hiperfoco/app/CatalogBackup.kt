@@ -11,7 +11,7 @@ internal object CatalogBackup {
         .put("universes", JSONArray().apply {
             // A tela ordena universos e subtemas por id. Sem ordenar aqui, o
             // backup sai na ordem que o banco devolve e restaurar troca a ordem.
-            for ((universe, topics) in entries.sortedBy { it.first.id }) {
+            for ((universe, topics) in entries.sortedBy { it.universe.id }) {
                 put(JSONObject()
                     .put("name", universe.name)
                     .put("icon", universe.icon ?: JSONObject.NULL)
